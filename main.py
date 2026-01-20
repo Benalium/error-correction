@@ -8,11 +8,12 @@ def is_leap_year(year):
     Логическая ошибка: неправильное правило для годов, кратных 100.
     """
     # ОШИБКА: Неправильная логика для определения високосного года
-    if year % 4 == 0:  # Правильно для первого условия
-        if year % 100 == 0:
-            return False   # Этот код никогда не выполнится из-за предыдущего return
-        elif year % 400 == 0:
-            return True    # Этот код тоже никогда не выполнится
+    if year % 400 == 0:
+        return True
+    elif year % 100 == 0:
+        return False
+    elif year % 4 == 0:
+        return True
     else:
         return False
 
@@ -21,7 +22,7 @@ def find_max_number(numbers):
     if not numbers:
         return None
 
-    max_num = 0  # Ошибка 2: инициализация нулём, не работает с отрицательными
+    max_num = -2147483648  # Ошибка 2: инициализация нулём, не работает с отрицательными
     for num in numbers:
         if num > max_num:
             max_num = num
@@ -31,7 +32,7 @@ def count_even_numbers(numbers):
     """Считает количество чётных чисел"""
     count = 0
     for i in range(len(numbers)):  # Ошибка 3: проверка индекса вместо значения
-        if i % 2 == 0:
+        if numbers[i] % 2 == 0:
             count += 1
     return count
 
