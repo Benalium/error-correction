@@ -26,7 +26,7 @@ def find_max_number(numbers):
 def count_even_numbers(numbers):
     """Считает количество чётных чисел"""
     count = 0
-    for i in range(len(numbers)):
+    for i in range(len(numbers)):  # Ошибка 3: проверка индекса вместо значения
         if numbers[i] % 2 == 0:
             count += 1
     return count
@@ -35,25 +35,31 @@ def count_even_numbers(numbers):
 
 def calculate_discounted_price(price, discount_percent):
     """Вычисляет цену после скидки"""
-    # Ошибка вычислений 1: целочисленное деление вместо float
-    discount_amount = price * discount_percent / 100
+    # ИСПРАВЛЕНО: используем float для точности
+    discount_amount = price * discount_percent / 100.0
     final_price = price - discount_amount
-    return final_price
+    return round(final_price, 2)  # Округляем до копеек для денег
 
 
 def calculate_bmi(weight_kg, height_cm):
-    """Вычисляет индекс массы тела (ИМТ)"""
-    # Ошибка вычислений 2: неверное преобразование единиц измерения
-    height_m = height_cm / 100  # Правильно
+    """Вычисляет индекс массы тела (ИМТ) с округлением до 1 знака"""
+    # ИСПРАВЛЕНО: Проверка входных данных и корректное вычисление
+    if height_cm <= 0 or weight_kg <= 0:
+        return None  # Некорректные данные
+
+    height_m = height_cm / 100.0  # Правильно переводим см в метры
     bmi = weight_kg / (height_m * height_m)
-    return bmi
+    return round(bmi, 1)  # ИМТ обычно округляют до 1 знака
 
 
 def split_total_amount(total, num_people):
-    """Распределяет общую сумму между людьми поровну"""
-    # Ошибка вычислений 3: потеря точности при округлении
+    """Распределяет общую сумму между людьми поровну без потери точности"""
+    # ИСПРАВЛЕНО: Точное распределение без округления до целого
+    if num_people <= 0:
+        return []
+
     amount_per_person = total / num_people
-    return round(amount_per_person)  # Округление до целого
+    return round(amount_per_person, 2)  # Округляем до копеек, а не до целого
 
 # 3. Ошибка синтаксиса
 
