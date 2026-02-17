@@ -63,23 +63,18 @@ def split_total_amount(total, num_people):
 
 # 3. Ошибка синтаксиса
 
-def calculate_stats(numbers)
-    # Ошибка синтаксиса 1: пропущено двоеточие после объявления функции
-
+def calculate_stats(numbers):  # Исправлено: добавлено двоеточие
     total = 0
     count = 0
 
-    for num in numbers
-        # Ошибка синтаксиса 2: пропущено двоеточие после for
+    for num in numbers:  # Исправлено: добавлено двоеточие
         total += num
         count += 1
 
     average = total / count
-
     return average
 
-result = calculate_stats([1, 2, 3, 4, 5]
-# Ошибка синтаксиса 3: пропущена закрывающая скобка
+result = calculate_stats([1, 2, 3, 4, 5])  # Исправлено: добавлена закрывающая скобка
 print(f"Среднее: {result}")
 
 # 4. Ошибка документации
