@@ -266,114 +266,174 @@ import os
 import sys
 import ctypes
 import random
+import time
 
-# Ошибка 1: Проблемы с памятью (аппаратная ошибка RAM)
+# Ошибка 1: Проблемы с памятью (исправлено - добавлены проверки и обработка)
 def simulate_memory_corruption():
     """
-    Симуляция аппаратной ошибки в оперативной памяти
-    (в реальности это может быть битая ячейка памяти)
+    Симуляция аппаратной ошибки в оперативной памяти с обработкой
     """
-    print("=== Симуляция ошибки памяти ===")
+    print("=== Симуляция ошибки памяти (с защитой) ===")
 
     try:
-        # В реальной аппаратной ошибке здесь может произойти:
-        # - Чтение неверных данных из памяти
-        # - Запись в повреждённую область памяти
-
-        # Пример: переменная внезапно меняет значение без записи
-        important_data = 42
+        # Добавляем проверку целостности данных
+        original_data = 42
+        important_data = original_data
         print(f"Исходное значение: {important_data}")
 
-        # Симуляция: "случайное" изменение бита в памяти
-        # (В реальной аппаратной ошибке это происходит на уровне железа)
+        # Сохраняем контрольную сумму
+        original_hash = hashlib.md5(str(original_data).encode()).hexdigest()
+
+        # Симуляция: проверяем целостность перед использованием
         if random.random() < 0.001:  # 0.1% шанс "аппаратного сбоя"
-            # Изменяем один бит (симуляция bit flip из-за космических лучей)
+            # Имитируем повреждение, но с возможностью восстановления
             corrupted = important_data ^ (1 << random.randint(0, 31))
-            print(f"⚡ АППАРАТНАЯ ОШИБКА: значение изменилось с {important_data} на {corrupted}")
-            important_data = corrupted
+            print(f"⚠️ ОБНАРУЖЕНО ПОВРЕЖДЕНИЕ: {important_data} -> {corrupted}")
 
-        # Использование "повреждённого" значения
-        result = 100 / important_data
-        print(f"Результат вычисления: {result}")
+            # Проверяем контрольную сумму
+            current_hash = hashlib.md5(str(corrupted).encode()).hexdigest()
+            if current_hash != original_hash:
+                print("🛡️ ЗАЩИТА: Обнаружено изменение данных!")
+                # Восстанавливаем исходное значение
+                important_data = original_data
+                print(f"✅ Данные восстановлены: {important_data}")
+            else:
+                important_data = corrupted
+        else:
+            print("✅ Данные целостны")
 
-    except ZeroDivisionError:
-        print("❌ КРИТИЧЕСКАЯ ОШИБКА: Деление на ноль из-за повреждения памяти")
+        # Безопасное деление с проверкой
+        if important_data != 0:
+            result = 100 / important_data
+            print(f"Результат вычисления: {result}")
+        else:
+            print("⚠️ Деление на ноль предотвращено")
+
     except Exception as e:
-        print(f"❌ Неожиданная ошибка: {e}")
+        print(f"❌ Ошибка: {e}")
 
 
-# Ошибка 2: Проблемы с диском (аппаратная ошибка HDD/SSD)
+# Ошибка 2: Проблемы с диском (исправлено - добавлены проверки и восстановление)
 def simulate_disk_failure():
     """
-    Симуляция аппаратной ошибки накопителя
+    Симуляция аппаратной ошибки накопителя с обработкой
     """
-    print("\n=== Симуляция ошибки диска ===")
+    print("\n=== Симуляция ошибки диска (с защитой) ===")
+
+    filename = "test_file.txt"
+    backup_filename = "test_file_backup.txt"
 
     try:
-        # Попытка работы с файлом на повреждённом диске
-        filename = "test_file.txt"
+        # Данные для записи
+        important_data = "Важные данные для сохранения\n"
 
-        # В реальной аппаратной ошибке:
-        # - Диск возвращает ошибку чтения/записи
-        # - Файловая система повреждена
-        # - Bad sectors (битые сектора)
+        # Добавляем контрольную сумму к данным
+        data_hash = hashlib.md5(important_data.encode()).hexdigest()
+        data_with_hash = f"{data_hash}:{important_data}"
 
-        # Записываем данные
+        # Записываем с проверкой
+        print("Запись данных с контрольной суммой...")
         with open(filename, 'w') as f:
-            f.write("Важные данные для сохранения\n")
+            f.write(data_with_hash)
 
-        # Симуляция: диск "теряет" данные
+        # Создаём резервную копию
+        with open(backup_filename, 'w') as f:
+            f.write(data_with_hash)
+        print("✅ Резервная копия создана")
+
+        # Симуляция ошибки диска
         if random.random() < 0.001:
-            print("⚡ АППАРАТНАЯ ОШИБКА: Диск вернул повреждённые данные")
-            # В реальности: файл может быть пустым или содержать мусор
+            print("⚡ АППАРАТНАЯ ОШИБКА: Попытка повреждения данных")
+            # Повреждаем основной файл
+            with open(filename, 'w') as f:
+                f.write("ПОВРЕЖДЁННЫЕ ДАННЫЕ!!!")
 
-        # Читаем обратно
-        with open(filename, 'r') as f:
-            data = f.read()
+        # Чтение с проверкой целостности
+        print("\nЧтение данных...")
+        try:
+            with open(filename, 'r') as f:
+                content = f.read().strip()
 
-        if not data or len(data) == 0:
-            print("❌ ОШИБКА ДИСКА: Файл пустой или повреждён")
-        else:
-            print(f"Данные успешно прочитаны: {data[:30]}...")
+            # Проверяем контрольную сумму
+            if ':' in content:
+                stored_hash, stored_data = content.split(':', 1)
+                current_hash = hashlib.md5(stored_data.encode()).hexdigest()
 
-        # Очистка
-        os.remove(filename)
+                if stored_hash == current_hash:
+                    print(f"✅ Данные целостны: {stored_data[:30]}...")
+                else:
+                    print("❌ ОБНАРУЖЕНО ПОВРЕЖДЕНИЕ ДАННЫХ!")
+                    # Пытаемся восстановить из резервной копии
+                    print("🔄 Восстановление из резервной копии...")
+                    with open(backup_filename, 'r') as bf:
+                        backup_content = bf.read().strip()
+                        backup_hash, backup_data = backup_content.split(':', 1)
+                        print(f"✅ Данные восстановлены: {backup_data[:30]}...")
+            else:
+                print("❌ Файл повреждён (нет контрольной суммы)")
+
+        except FileNotFoundError:
+            print("❌ Файл не найден")
 
     except IOError as e:
-        print(f"❌ Ошибка ввода-вывода (возможно аппаратная): {e}")
+        print(f"❌ Ошибка ввода-вывода: {e}")
     except Exception as e:
         print(f"❌ Неожиданная ошибка: {e}")
+    finally:
+        # Очистка
+        for f in [filename, backup_filename]:
+            if os.path.exists(f):
+                os.remove(f)
+        print("🧹 Временные файлы удалены")
 
 
-# Ошибка 3: Проблемы с CPU (аппаратная ошибка процессора)
+# Ошибка 3: Проблемы с CPU (исправлено - добавлены проверки и повторные вычисления)
 def simulate_cpu_issue():
     """
-    Симуляция аппаратной ошибки процессора
-    (неправильные вычисления на уровне CPU)
+    Симуляция аппаратной ошибки процессора с обнаружением и коррекцией
     """
-    print("\n=== Симуляция ошибки CPU ===")
+    print("\n=== Симуляция ошибки CPU (с защитой) ===")
 
     try:
-        # Простое вычисление, которое должно всегда давать одинаковый результат
         a = 123456789
         b = 987654321
+        expected = 121932631112635269
 
-        # Многократное вычисление
-        for i in range(1000):
-            result = a * b
+        print(f"Вычисление: {a} * {b}")
+        print(f"Ожидаемый результат: {expected}")
 
-            # Симуляция: процессор иногда даёт неверный результат
-            if random.random() < 0.0001:  # Очень редкая ошибка
-                wrong_result = result + random.randint(-1000, 1000)
-                print(f"⚡ АППАРАТНАЯ ОШИБКА CPU: {a} * {b} = {wrong_result} (должно быть {result})")
-                result = wrong_result  # Используем неверный результат
+        for i in range(10):  # Уменьшено для демонстрации
+            # Вычисляем несколько раз для проверки
+            results = []
+            for _ in range(3):  # Тройное вычисление для надёжности
+                result = a * b
+                results.append(result)
 
-            # Проверяем вычисление другим способом
-            if result != 121932631112635269:
-                print(f"❌ НЕСООТВЕТСТВИЕ: CPU вычислил неправильно!")
-                print(f"   Ожидалось: 121932631112635269")
-                print(f"   Получено:  {result}")
-                break
+            # Проверяем согласованность результатов
+            if all(r == results[0] for r in results):
+                # Все результаты одинаковы
+                if results[0] == expected:
+                    print(f"✅ Попытка {i+1}: вычисление корректно")
+                else:
+                    # Систематическая ошибка
+                    print(f"⚠️ Попытка {i+1}: систематическая ошибка CPU")
+                    print(f"   Получено: {results[0]}")
+                    print(f"   Ожидалось: {expected}")
+            else:
+                # Несогласованные результаты - возможно аппаратная ошибка
+                print(f"⚡ Попытка {i+1}: НЕСОГЛАСОВАННЫЕ РЕЗУЛЬТАТЫ!")
+                for j, r in enumerate(results):
+                    print(f"   Вычисление {j+1}: {r}")
+
+                # Используем мажоритарное голосование для коррекции
+                from collections import Counter
+                correct_result = Counter(results).most_common(1)[0][0]
+                print(f"🛡️ Коррекция: выбрано значение {correct_result}")
+
+            # Имитация случайной ошибки CPU
+            if random.random() < 0.1:  # 10% шанс для демонстрации
+                print("⚡ Имитация случайного сбоя CPU...")
+                time.sleep(0.1)
 
     except Exception as e:
         print(f"❌ Ошибка в вычислениях: {e}")
