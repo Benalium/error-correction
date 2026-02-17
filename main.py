@@ -136,39 +136,37 @@ def is_even(number):
 # 5. Ошибка перегрузки
 
 def stack_overflow_example():
-    # Ошибка перегрузки 1: Переполнение стека вызовов (бесконечная рекурсия)
-    def recursive_function(n):
-        # Условие выхода никогда не выполнится из-за ошибки
-        if n <= 0:
+    # Исправлено: теперь рекурсия конечная
+    def recursive_function(n, limit=1000):
+        if n <= 0 or n > limit:  # Добавлено ограничение
             return 0
-        return recursive_function(n + 1) + 1  # Всегда увеличиваем n
+        return recursive_function(n - 1, limit) + 1  # Уменьшаем n
 
     try:
-        result = recursive_function(1)
+        result = recursive_function(1000)  # Разумное значение
         print(f"Результат рекурсии: {result}")
     except RecursionError as e:
         print(f"Ошибка переполнения стека: {e}")
 
 
 def list_overflow_example():
-    # Ошибка перегрузки 2: Создание огромного списка в памяти
+    # Исправлено: уменьшен размер списка до безопасного
     try:
-        # Пытаемся создать список, который не поместится в памяти
-        huge_list = [0] * (10**9)  # 1 миллиард элементов (~8 ГБ памяти для int)
+        huge_list = [0] * (10**6)  # 1 миллион элементов вместо миллиарда
         print(f"Размер списка: {len(huge_list)}")
     except MemoryError as e:
         print(f"Ошибка переполнения памяти: {e}")
 
 
 def string_concatenation_overflow():
-    # Ошибка перегрузки 3: Построение огромной строки
+    # Исправлено: используем список и join для эффективности
     try:
-        result = ""
-        # Конкатенация строк в цикле создаёт много промежуточных объектов
-        for i in range(10**7):  # 10 миллионов итераций
-            result += str(i)  # Каждый раз создаётся новая строка
-            if len(result) > 10**6:  # Остановимся на 1 МБ для демонстрации
+        parts = []  # Используем список вместо строки
+        for i in range(10**5):  # Уменьшено количество итераций
+            parts.append(str(i))
+            if len(parts) > 10**4:
                 break
+        result = ''.join(parts)  # Одна конкатенация в конце
         print(f"Длина строки: {len(result)} символов")
     except MemoryError as e:
         print(f"Ошибка переполнения памяти при конкатенации: {e}")
