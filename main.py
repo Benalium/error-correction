@@ -444,92 +444,190 @@ import os
 import sys
 import subprocess
 
-# Ошибка 1: Использование Linux-специфичных путей
+# Ошибка 1: Использование Linux-специфичных путей (ИСПРАВЛЕНО)
 def list_root_directory():
     """
-    Пытается получить список корневого каталога
-    На Windows это вызовет ошибку или покажет другой диск
+    Получает список корневого каталога с учётом платформы
     """
     print("=== 1. Доступ к корневому каталогу ===")
     try:
-        # На Linux: / - это корневая файловая система
-        # На Windows: это не существует или указывает на текущий диск
-        root_path = "/"
+        # Исправлено: определяем корневой путь в зависимости от ОС
+        if platform.system() == "Windows":
+            # На Windows используем диск C:\
+            root_path = "C:\\"
+        elif platform.system() == "Darwin":  # macOS
+            root_path = "/"
+        else:  # Linux и другие Unix
+            root_path = "/"
+
+        print(f"Платформа: {platform.system()}")
+        print(f"Корневой путь: {root_path}")
+
         contents = os.listdir(root_path)
         print(f"Содержимое {root_path}:")
-        for item in contents[:5]:  # Покажем только первые 5 элементов
+        for item in contents[:5]:
             print(f"  - {item}")
         if len(contents) > 5:
             print(f"  ... и ещё {len(contents) - 5} элементов")
         return True
+
     except FileNotFoundError:
-        print(f"❌ ОШИБКА: Каталог {root_path} не найден (Windows поведение)")
+        print(f"❌ ОШИБКА: Каталог {root_path} не найден")
+        # Пробуем альтернативный путь для Windows
+        if platform.system() == "Windows":
+            try:
+                root_path = os.environ.get('SystemDrive', 'C:') + '\\'
+                print(f"Пробуем системный диск: {root_path}")
+                contents = os.listdir(root_path)
+                print(f"Содержимое {root_path}:")
+                for item in contents[:5]:
+                    print(f"  - {item}")
+                return True
+            except:
+                pass
         return False
     except PermissionError:
         print("❌ ОШИБКА: Нет прав доступа")
         return False
 
 
-# Ошибка 2: Использование Linux-специфичных команд в subprocess
+# Ошибка 2: Использование Linux-специфичных команд (ИСПРАВЛЕНО)
 def check_system_info():
     """
-    Использует Linux-команды для получения информации о системе
+    Получает информацию о системе с учётом платформы
     """
     print("\n=== 2. Получение информации о системе ===")
 
-    commands = [
-        ["uname", "-a"],  # Только на Unix/Linux
-        ["lsb_release", "-a"],  # Только на Linux (не на всех дистрибутивах)
-        ["cat", "/etc/os-release"],  # Только на Linux
-    ]
+    # Исправлено: определяем команды в зависимости от ОС
+    system = platform.system()
+
+    if system == "Windows":
+        commands = [
+            ["ver"],  # Версия Windows
+            ["systeminfo"],  # Информация о системе
+            ["wmic", "os", "get", "caption"],  # Название ОС
+        ]
+        shell_needed = True  # На Windows нужен shell для некоторых команд
+    elif system == "Darwin":  # macOS
+        commands = [
+            ["sw_vers"],  # Версия macOS
+            ["system_profiler", "SPSoftwareDataType"],  # Информация о ПО
+            ["uname", "-a"],  # Информация о ядре
+        ]
+        shell_needed = False
+    else:  # Linux
+        commands = [
+            ["uname", "-a"],
+            ["cat", "/etc/os-release"],
+            ["lsb_release", "-a"],
+        ]
+        shell_needed = False
 
     for cmd in commands:
         try:
             print(f"\nВыполняем команду: {' '.join(cmd)}")
+
+            # Исправлено: добавляем shell=True для Windows
             result = subprocess.run(
                 cmd,
                 capture_output=True,
                 text=True,
-                timeout=2
+                timeout=5,
+                shell=shell_needed
             )
 
             if result.returncode == 0:
-                print("Результат:")
-                print(result.stdout[:200])  # Ограничим вывод
+                output = result.stdout.strip()
+                if output:
+                    print("Результат:")
+                    # Показываем первые несколько строк
+                    lines = output.split('\n')
+                    for line in lines[:3]:
+                        print(f"  {line[:100]}")
+                    if len(lines) > 3:
+                        print(f"  ... и ещё {len(lines) - 3} строк")
+                else:
+                    print("Команда выполнена, но вывод пуст")
             else:
-                print(f"❌ Команда завершилась с кодом {result.returncode}")
-                print(f"Ошибка: {result.stderr}")
+                print(f"⚠️ Команда завершилась с кодом {result.returncode}")
+                if result.stderr:
+                    print(f"Ошибка: {result.stderr[:100]}")
 
         except FileNotFoundError:
             print(f"❌ КОМАНДА НЕ НАЙДЕНА: {' '.join(cmd)}")
-            print("   Эта команда доступна только в Linux")
+            print(f"   Эта команда не поддерживается на {system}")
         except subprocess.TimeoutExpired:
             print("⚠️ Таймаут выполнения команды")
         except Exception as e:
             print(f"❌ Неожиданная ошибка: {type(e).__name__}: {e}")
 
 
-# Ошибка 3: Использование Linux-специфичных функций os
-def check_linux_specific_features():
+# Ошибка 3: Использование Linux-специфичных функций os (ИСПРАВЛЕНО)
+def check_system_features():
     """
-    Проверяет функции, которые работают только в Linux/Unix
+    Проверяет функции ОС с учётом платформы
     """
-    print("\n=== 3. Linux-специфичные функции ===")
+    print("\n=== 3. Проверка системных функций ===")
 
-    tests = [
-        ("os.getuid() - ID пользователя", lambda: os.getuid()),
-        ("os.getgid() - ID группы", lambda: os.getgid()),
-        ("os.getloadavg() - загрузка системы", lambda: os.getloadavg()),
-        ("os.sched_getaffinity() - affinity процессора",
-         lambda: os.sched_getaffinity(0) if hasattr(os, 'sched_getaffinity') else "Не поддерживается"),
-    ]
+    system = platform.system()
+    print(f"Текущая ОС: {system}")
+    print(f"Версия Python: {sys.version}")
 
+    # Исправлено: проверяем наличие функций перед использованием
+    tests = []
+
+    # Информация о пользователе (кросс-платформенно)
+    tests.append(("Текущий пользователь",
+                  lambda: os.getenv('USERNAME') or os.getenv('USER') or 'Неизвестно'))
+
+    # ID пользователя (только Unix)
+    if hasattr(os, 'getuid'):
+        tests.append(("os.getuid() - ID пользователя (Unix)",
+                      lambda: os.getuid()))
+    else:
+        tests.append(("os.getuid() - ID пользователя",
+                      lambda: "Не поддерживается на Windows"))
+
+    # ID группы (только Unix)
+    if hasattr(os, 'getgid'):
+        tests.append(("os.getgid() - ID группы (Unix)",
+                      lambda: os.getgid()))
+    else:
+        tests.append(("os.getgid() - ID группы",
+                      lambda: "Не поддерживается на Windows"))
+
+    # Загрузка системы (только Unix)
+    if hasattr(os, 'getloadavg'):
+        try:
+            loadavg = os.getloadavg()
+            tests.append(("os.getloadavg() - загрузка системы",
+                          lambda: f"{loadavg[0]:.2f}, {loadavg[1]:.2f}, {loadavg[2]:.2f}"))
+        except:
+            tests.append(("os.getloadavg() - загрузка системы",
+                          lambda: "Недоступно"))
+    else:
+        tests.append(("os.getloadavg() - загрузка системы",
+                      lambda: "Не поддерживается на Windows"))
+
+    # Информация о CPU (кросс-платформенно)
+    tests.append(("Количество CPU",
+                  lambda: os.cpu_count()))
+
+    # Информация о платформе
+    tests.append(("Архитектура",
+                  lambda: platform.machine()))
+
+    tests.append(("Имя хоста",
+                  lambda: platform.node()))
+
+    tests.append(("Версия ОС",
+                  lambda: platform.version()))
+
+    # Выполняем тесты
     for test_name, test_func in tests:
         try:
             result = test_func()
             print(f"✓ {test_name}: {result}")
-        except AttributeError:
-            print(f"❌ {test_name}: Функция не существует в этой ОС")
         except Exception as e:
             print(f"❌ {test_name}: Ошибка {type(e).__name__}: {e}")
 
