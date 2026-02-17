@@ -176,52 +176,89 @@ def string_concatenation_overflow():
 import threading
 import time
 
-# Общий ресурс
+# Исправление: добавляем блокировку для синхронизации
 balance = 100
-lock = threading.Lock()
+balance_lock = threading.Lock()
 
-# Ошибка синхронизации 1: Race condition (состояние гонки)
-def withdraw_without_sync(amount):
+# Ошибка синхронизации 1: Race condition (исправлено)
+def withdraw_with_sync(amount):
     global balance
-    # Нет синхронизации доступа к общему ресурсу
-    current_balance = balance
-    time.sleep(0.001)  # Имитация задержки
-    balance = current_balance - amount
-    print(f"Снято {amount}, баланс: {balance}")
+    # Исправлено: добавляем блокировку для синхронизации доступа
+    with balance_lock:
+        current_balance = balance
+        time.sleep(0.001)  # Имитация задержки
+        balance = current_balance - amount
+        print(f"Снято {amount}, баланс: {balance}")
 
 
-# Ошибка синхронизации 2: Deadlock (взаимная блокировка)
-def transfer_money_deadlock(account_from, account_to, amount):
-    # Пытаемся захватить блокировки в разном порядке
-    with account_from.lock:
+# Ошибка синхронизации 2: Deadlock (исправлено)
+def transfer_money_fixed(account_from, account_to, amount):
+    # Исправлено: захватываем блокировки в одинаковом порядке
+    # Сортируем блокировки по ID, чтобы всегда захватывать в одном порядке
+    lock1 = account_from.lock
+    lock2 = account_to.lock
+
+    # Всегда захватываем блокировки в порядке возрастания ID
+    first_lock = lock1 if id(lock1) < id(lock2) else lock2
+    second_lock = lock2 if id(lock1) < id(lock2) else lock1
+
+    with first_lock:
         time.sleep(0.01)
-        with account_to.lock:  # Может никогда не дождаться
-            account_from.balance -= amount
-            account_to.balance += amount
+        with second_lock:
+            if account_from.balance >= amount:
+                account_from.balance -= amount
+                account_to.balance += amount
+                print(f"Переведено {amount}")
+            else:
+                print("Недостаточно средств")
 
 
-# Ошибка синхронизации 3: Livelock (активная блокировка)
-def livelock_example():
+# Ошибка синхронизации 3: Livelock (исправлено)
+def livelock_fixed():
     person_a_has_knife = True
     person_b_has_fork = True
+    lock = threading.Lock()
 
     def person_a():
         nonlocal person_a_has_knife, person_b_has_fork
-        while person_a_has_knife and person_b_has_fork:
-            # Отдаём нож, но тут же берём обратно
-            person_a_has_knife = False
+        attempts = 0
+        while attempts < 10:  # Ограничиваем попытки
+            # Исправлено: захватываем блокировку перед изменением
+            with lock:
+                if person_a_has_knife and person_b_has_fork:
+                    # Пробуем захватить оба ресурса
+                    person_a_has_knife = False
+                    time.sleep(0.01)
+                    if not person_b_has_fork:  # Если вилка свободна
+                        print("Персона A: ем!")
+                        person_a_has_knife = True  # Возвращаем нож
+                        break
+                    else:
+                        # Возвращаем нож и ждём
+                        person_a_has_knife = True
+            attempts += 1
             time.sleep(0.01)
-            if not person_b_has_fork:
-                person_a_has_knife = True  # Снова берём нож
 
     def person_b():
         nonlocal person_a_has_knife, person_b_has_fork
-        while person_a_has_knife and person_b_has_fork:
-            # Отдаём вилку, но тут же берём обратно
-            person_b_has_fork = False
+        attempts = 0
+        while attempts < 10:  # Ограничиваем попытки
+            # Исправлено: захватываем блокировку перед изменением
+            with lock:
+                if person_a_has_knife and person_b_has_fork:
+                    # Пробуем захватить оба ресурса
+                    person_b_has_fork = False
+                    time.sleep(0.01)
+                    if not person_a_has_knife:  # Если нож свободен
+                        print("Персона B: ем!")
+                        person_b_has_fork = True  # Возвращаем вилку
+                        break
+                    else:
+                        # Возвращаем вилку и ждём
+                        person_b_has_fork = True
+            attempts += 1
             time.sleep(0.01)
-            if not person_a_has_knife:
-                person_b_has_fork = True  # Снова берём вилку
+
 
 # 7. Аппаратная ошибка
 
